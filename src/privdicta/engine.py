@@ -29,7 +29,7 @@ MODEL_DIRS = {
     "tiny-streaming": ("tiny-streaming-ja", "TINY_STREAMING"),
     # ストリーミング非対応。区切りが確定するまで途中結果は出ないが、Small Streaming より大きい
     "base": ("base-ja", "BASE"),
-    # Moonshine ではなく Parakeet（sherpa-onnx）で認識する。配布物には入っていない（要件 R2.11）
+    # Moonshine ではなく Parakeet（sherpa-onnx）で認識する。Windows の Parakeet 版の配布物にだけ入っている（要件 R2.11）
     "parakeet": ("parakeet-ja", PARAKEET),
 }
 # Moonshine の認識エンジンに渡す設定（要件 R2.9）。
@@ -91,6 +91,38 @@ def available_models(model_dir: str = "") -> list[str]:
         return list(MODEL_DIRS)
     return [key for key, (dirname, _) in MODEL_DIRS.items()
             if (resource_root() / "models" / dirname).is_dir()]
+
+
+def load_transcriber(spec: ModelSpec):
+    """モデルを読み込む。Parakeet なら ParakeetModel、それ以外は Moonshine の Transcriber を返す。"""
+    if not spec.path.is_dir():
+        raise FileNotFoundError(f"モデルが見つかりません: {spec.path}")
+    if spec.arch_name == PARAKEET:
+        from privdicta import parakeet
+
+        return parakeet.load(spec.path)
+    from moonshine_voice import ModelArch, Transcriber
+
+    return Transcriber(str(spec.path), ModelArch[spec.arch_name], options=dict(TRANSCRIBER_OPTIONS))
+
+
+def self_test(model_arch: str) -> str:
+    """同梱のモデルを読み込み、1秒の無音を認識してみる。配布物が動くかを CI で確かめるために使う。"""
+    import numpy as np
+
+    spec = resolve_model("", model_arch)
+    model = load_transcriber(spec)
+    silence = np.zeros(SAMPLE_RATE, dtype=np.float32)
+    if spec.arch_name == PARAKEET:
+        model.make_vad()
+        text = model.decode(silence)
+    else:
+        try:
+            transcript = model.transcribe_without_streaming(silence.tolist(), SAMPLE_RATE)
+            text = "".join(line.text for line in transcript.lines if line.text)
+        finally:
+            model.close()
+    return f"ok {model_arch} {spec.path} {text!r}"
 
 
 class Engine(QObject):
@@ -225,17 +257,7 @@ class Engine(QObject):
                 # Moonshine と sherpa-onnx は版の違う ONNX Runtime を使い、Windows では
                 # 1つのプロセスに1つの版しか読み込めない。切り替えは再起動のときに行う
                 raise RuntimeError("Moonshine と Parakeet を切り替えるには、PrivDicta を再起動してください")
-            if not spec.path.is_dir():
-                raise FileNotFoundError(f"モデルが見つかりません: {spec.path}")
-            if backend == "parakeet":
-                from privdicta import parakeet
-
-                self._transcriber = parakeet.load(spec.path)
-            else:
-                from moonshine_voice import ModelArch, Transcriber
-
-                self._transcriber = Transcriber(str(spec.path), ModelArch[spec.arch_name],
-                                                options=dict(TRANSCRIBER_OPTIONS))
+            self._transcriber = load_transcriber(spec)
             self._backend = backend
         except Exception as e:
             log.exception("モデルの読み込みに失敗しました")

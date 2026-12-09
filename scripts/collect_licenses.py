@@ -100,6 +100,15 @@ def copy_python_licenses(out: Path, bundled_tops: list[str] | None = None) -> tu
             # pyobjc の一部のパッケージ（pyobjc-core など）にはライセンスのファイルが入っていない。
             # 本文（MIT）は開発元のリポジトリの pyobjc-core/License.txt を packaging/licenses/ に置いている
             copied = ["other/pyobjc-LICENSE.txt"]
+        if not copied and name.lower().replace("_", "-") == "sherpa-onnx-core":
+            # sherpa-onnx-core（sherpa-onnx のネイティブのライブラリ）にはライセンスのファイルが入っていない。
+            # 同じ開発元・同じリポジトリの sherpa_onnx パッケージの LICENSE（Apache-2.0）を同梱する
+            core = metadata.distribution("sherpa_onnx")
+            for f in core.files or []:
+                if f.name == "LICENSE":
+                    dest.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(Path(core.locate_file(f)), dest / "LICENSE")
+                    copied = ["LICENSE"]
         if not copied:
             missing.append(name)
         rows.append({"name": name, "version": version, "license": license_of(dist),
@@ -219,6 +228,14 @@ def write_notices(out: Path, py_rows, missing, python_version, static_files, lin
         "- ONNX Runtime 1.23.2（moonshine-voice に含まれる）：MIT。`other/onnxruntime-LICENSE.txt`、"
         "ONNX Runtime が含むサードパーティのライセンスは `other/onnxruntime-ThirdPartyNotices.txt`",
         "- PortAudio（sounddevice が使う。Linux 版は OS のパッケージから同梱）：MIT 系。`other/PortAudio-LICENSE.txt`",
+    ]
+    if any(r["name"].lower().replace("_", "-") == "sherpa-onnx-core" for r in py_rows):
+        lines += [
+            "- ONNX Runtime 1.28.2（sherpa-onnx に含まれる。Parakeet 版のみ）：MIT。`other/onnxruntime-LICENSE.txt`、"
+            "ONNX Runtime が含むサードパーティのライセンスは `other/onnxruntime-1.28.2-ThirdPartyNotices.txt`",
+            "- Parakeet のモデル（CC BY 4.0）と Silero VAD（MIT）：インストール先の `PARAKEET-NOTICE.txt`",
+        ]
+    lines += [
         "- OpenBLAS ほか（numpy に含まれる）：numpy のライセンスのファイル（`python/numpy-*/`）に記載",
     ]
     if linux_rows:

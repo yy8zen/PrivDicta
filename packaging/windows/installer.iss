@@ -5,6 +5,12 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+; Parakeet 版は iscc /DEdition=parakeet で作る。インストール先と AppId は標準版と同じで、上書きして入れ替わる
+#ifdef Edition
+  #define OutputSuffix "-" + Edition
+#else
+  #define OutputSuffix ""
+#endif
 
 [Setup]
 AppId={{0BDBFCFA-FCB3-4F6E-85BE-8038513EF67A}
@@ -15,7 +21,7 @@ DefaultGroupName=PrivDicta
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\..\dist
-OutputBaseFilename=privdicta-{#AppVersion}-windows-setup
+OutputBaseFilename=privdicta-{#AppVersion}-windows{#OutputSuffix}-setup
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -31,6 +37,13 @@ Source: "..\..\docs\user-guide.md"; DestDir: "{app}"; DestName: "使い方.md"
 Source: "..\NOTICE.txt"; DestDir: "{app}"
 Source: "..\MOONSHINE-LICENSE.txt"; DestDir: "{app}"
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"
+#ifdef Edition
+Source: "..\PARAKEET-NOTICE.txt"; DestDir: "{app}"
+#endif
+
+[InstallDelete]
+; 前の版の部品を消してから入れる。Parakeet 版から標準版に戻したときに、約 650MB のモデルが残らないようにする
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Icons]
 Name: "{group}\PrivDicta"; Filename: "{app}\PrivDicta.exe"

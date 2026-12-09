@@ -47,6 +47,10 @@ jobs:
         include:
           - os: windows-latest
             name: windows
+          # Parakeet 版。Parakeet のモデル（約 650MB）と sherpa-onnx も同梱する（要件 R2.11）
+          - os: windows-latest
+            name: windows-parakeet
+            edition: parakeet
           # Intel Mac 版は作らない。moonshine-voice の macOS x86_64 向けパッケージは 0.0.59 で止まっている
           - os: macos-latest
             name: macos-arm64
@@ -74,11 +78,37 @@ jobs:
             libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 libxcb-render-util0 \
             libxcb-image0 libportaudio2
       - run: pip install -e ".[dev]"
+      - name: Parakeet 版に要るパッケージを入れる
+        if: matrix.edition == 'parakeet'
+        run: pip install -e ".[dev,parakeet]"
       - name: 同梱する日本語モデルをダウンロードする
         run: |
           python scripts/fetch_model.py base
+      - name: Parakeet のモデルをダウンロードする
+        if: matrix.edition == 'parakeet'
+        run: python scripts/fetch_model.py parakeet
       - name: PyInstaller で固める
+        env:
+          PRIVDICTA_EDITION: ${{ matrix.edition }}
         run: pyinstaller --noconfirm packaging/privdicta.spec
+
+      - name: 固めたアプリが同梱のモデルを読み込めるかを確かめる
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) exe=dist/PrivDicta/PrivDicta.exe ;;
+            macOS) exe=dist/PrivDicta.app/Contents/MacOS/PrivDicta ;;
+            *) exe=dist/PrivDicta/PrivDicta ;;
+          esac
+          models="base"
+          if [ "${{ matrix.edition }}" = parakeet ]; then models="base parakeet"; fi
+          for m in $models; do
+            # Windows の exe はコンソールを持たないため、結果はファイルで受け取る。
+            # base と Parakeet は版の違う ONNX Runtime を使うので、1つずつ別のプロセスで確かめる
+            "$exe" --self-test "$m" "build/self-test-$m.txt" || true
+            cat "build/self-test-$m.txt"
+            grep -q "^ok $m " "build/self-test-$m.txt"
+          done
 
       - name: サードパーティのライセンスを集めて同梱する
         shell: bash
@@ -99,7 +129,11 @@ jobs:
             choco install innosetup -y --no-progress
             $env:Path += ";C:\Program Files (x86)\Inno Setup 6"
           }
-          iscc /DAppVersion=$env:VERSION packaging\windows\installer.iss
+          if ("${{ matrix.edition }}" -eq "parakeet") {
+            iscc /DAppVersion=$env:VERSION /DEdition=parakeet packaging\windows\installer.iss
+          } else {
+            iscc /DAppVersion=$env:VERSION packaging\windows\installer.iss
+          }
 
       - name: macOS の dmg を作る（アドホック署名）
         if: runner.os == 'macOS'
@@ -125,6 +159,7 @@ jobs:
           # リリースに添付するファイル名は英数字にする。日本語のファイル名は GitHub が「default.md」に置き換えるため
           cp docs/user-guide.md dist/privdicta-user-guide-ja.md
           cp packaging/NOTICE.txt packaging/MOONSHINE-LICENSE.txt dist/
+          if [ "${{ matrix.edition }}" = parakeet ]; then cp packaging/PARAKEET-NOTICE.txt dist/; fi
 
       - name: 配布物のサイズを表示する
         shell: bash

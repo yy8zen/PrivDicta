@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privdicta"
-version = "0.2.3"
+version = "0.2.4"
 description = "Moonshine Voice を使ったローカル日本語音声入力ツール"
 readme = "README.md"
 license = "MIT"
@@ -21,8 +21,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pyinstaller>=6.10"]
-# 試験中の Parakeet で認識するときに使う（要件 R2.11）。配布物には入れない
-parakeet = ["sherpa-onnx>=2.0,<3"]
+# 試験中の Parakeet で認識するときに使う（要件 R2.11）。Windows の Parakeet 版の配布物にだけ入れる
+# 版を固定する。THIRD-PARTY-NOTICES に書く ONNX Runtime の版（1.28.2）は、この版の sherpa-onnx に入っているもの
+parakeet = ["sherpa-onnx==2.0.3"]
 
 [project.scripts]
 privdicta = "privdicta.cli:main"
