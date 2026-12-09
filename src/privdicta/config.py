@@ -6,17 +6,28 @@
 from __future__ import annotations
 
 import json
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from privdicta.platform_info import IS_MACOS
+from privdicta.platform_info import IS_MACOS, resource_root
 
 INSERT_METHODS = ("clipboard", "live")
 LOG_LEVELS = ("error", "info", "debug")
 MODEL_ARCHS = ("base", "parakeet", "small-streaming", "tiny-streaming")
 PUNCTUATION_MODES = ("keep", "add", "remove")
 DEFAULT_MODEL_ARCH = "base"
+
+
+def default_model_arch() -> str:
+    """設定ファイルに model_arch がないときに使うモデル。
+
+    Parakeet 版の配布物（Parakeet を同梱したもの）では Parakeet、それ以外は base。
+    開発時に scripts/fetch_model.py で Parakeet を入れただけでは切り替えない
+    """
+    bundled = getattr(sys, "frozen", False) and (resource_root() / "models" / "parakeet-ja").is_dir()
+    return "parakeet" if bundled else DEFAULT_MODEL_ARCH
 
 
 def default_hotkey() -> str:
@@ -34,7 +45,7 @@ class Config:
     autostart: bool = False
     log_level: str = "info"
     model_dir: str = ""
-    model_arch: str = DEFAULT_MODEL_ARCH
+    model_arch: str = field(default_factory=default_model_arch)
     punctuation: str = "keep"
     save_recordings: bool = False
     replace: dict[str, str] = field(default_factory=dict)

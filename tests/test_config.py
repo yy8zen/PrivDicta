@@ -60,3 +60,16 @@ def test_migrate_old_settings(tmp_path, monkeypatch):
     assert config.load(new_dir / "config.toml").hotkey == "f9"
     # 2回目は、新しい設定があるので何もしない
     assert migrate.migrate_old_settings() is False
+
+
+def test_default_model_is_parakeet_only_in_parakeet_edition(tmp_path, monkeypatch):
+    import sys
+
+    monkeypatch.setattr(config, "resource_root", lambda: tmp_path)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert config.Config().model_arch == "base"  # 標準版の配布物
+    (tmp_path / "models" / "parakeet-ja").mkdir(parents=True)
+    assert config.Config().model_arch == "parakeet"  # Parakeet 版の配布物
+    assert config.parse({"model_arch": "base"}).model_arch == "base"  # 設定ファイルの指定が優先
+    monkeypatch.setattr(sys, "frozen", False)
+    assert config.Config().model_arch == "base"  # 開発時は Parakeet を入れても切り替えない

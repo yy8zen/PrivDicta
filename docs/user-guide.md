@@ -12,6 +12,8 @@ Powered by Moonshine AI
 2. 「Windows によって PC が保護されました」と表示されたら、「詳細情報」を押してから「実行」を押します。このアプリには電子署名がないため表示されます。
 3. 「アプリケーション制御ポリシーによってこのファイルがブロックされました」と表示された場合は、もう一度実行してみてください。何度実行しても止められる場合は、「Windows セキュリティ > アプリとブラウザーの制御 > スマート アプリ コントロール」がオンになっています。このアプリを使うには、オフにする必要があります。
 
+Windows には、Parakeet 版のインストーラー `privdicta-<バージョン>-windows-parakeet-setup.exe`（約 750MB）もあります。標準版より正確ですが、句読点がほとんど付きません。使うメモリは標準版の約 450MB に対して約 870MB です。初めて入れたときは Parakeet で認識します。前から PrivDicta を使っている場合は、設定画面の「モデル」で「Parakeet」を選び、PrivDicta を再起動してください。標準版と同じ場所に入り、後から入れたほうに置き換わります。
+
 ### macOS（Apple Silicon の Mac のみ）
 
 1. `privdicta-<バージョン>-macos-arm64.dmg` を開き、`PrivDicta.app` を「Applications」フォルダにドラッグします。
@@ -99,4 +101,5 @@ Powered by Moonshine AI
 
 - PrivDicta のソースコードは MIT License です。
 - 同梱している日本語の音声認識モデル（base-ja）は、Moonshine AI Community License のもとで配布しています。全文は `MOONSHINE-LICENSE.txt`、帰属表示は `NOTICE.txt` にあります。
+- Windows の Parakeet 版に同梱している Parakeet のモデル（NVIDIA、CC BY 4.0）、Silero VAD（MIT）、sherpa-onnx（Apache-2.0）の帰属表示は、インストール先の `PARAKEET-NOTICE.txt` にあります。
 - そのほかに同梱しているソフトウェア（Qt / PySide6、pynput、numpy、ONNX Runtime など）のライセンスと、ソースコードの入手先は、`third_party_licenses` フォルダの `THIRD-PARTY-NOTICES.md` にあります。Windows ではインストール先のフォルダ、macOS では dmg の中とアプリの `Contents/Resources` にあります。

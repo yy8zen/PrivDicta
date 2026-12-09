@@ -3,6 +3,7 @@
 #   pyinstaller packaging/privdicta.spec
 # -*- mode: python -*-
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -14,6 +15,11 @@ ROOT = Path(SPECPATH).parent
 VERSION = re.search(r'__version__ = "([^"]+)"', (ROOT / "src" / "privdicta" / "__init__.py").read_text()).group(1)
 # 同梱するモデル。small-streaming は精度が低く使われなかったため、base だけを入れる（要件 R2.5）
 MODELS = ["base-ja"]
+# 環境変数 PRIVDICTA_EDITION=parakeet で、Parakeet 版（Parakeet と sherpa-onnx も同梱）を作る（要件 R2.11）。
+# 先に python scripts/fetch_model.py parakeet と pip install ".[parakeet]" が要る
+PARAKEET_EDITION = os.environ.get("PRIVDICTA_EDITION") == "parakeet"
+if PARAKEET_EDITION:
+    MODELS.append("parakeet-ja")
 
 # ライセンス全文、帰属表示、使い方（要件 R7.2）。Moonshine AI Community License の配布条件を満たすために必須
 datas = [
@@ -22,25 +28,35 @@ datas = [
     (str(ROOT / "packaging" / "NOTICE.txt"), "."),
     (str(ROOT / "docs" / "user-guide.md"), "."),
 ]
+if PARAKEET_EDITION:
+    datas.append((str(ROOT / "packaging" / "PARAKEET-NOTICE.txt"), "."))
 for name in MODELS:
     model = ROOT / "models" / name
     if not model.is_dir():
         raise SystemExit(f"{model} がありません。先に python scripts/fetch_model.py を実行してください")
     datas.append((str(model), f"models/{name}"))
 datas += collect_data_files("moonshine_voice", excludes=["**/*.wav", "assets/tiny-en/**"])
+binaries = collect_dynamic_libs("moonshine_voice")
+excludes = ["torch", "transformers", "tkinter", "matplotlib",
+            "setuptools", "pkg_resources", "distutils", "_distutils_hack"]
+if PARAKEET_EDITION:
+    # sherpa-onnx は自分用の ONNX Runtime を sherpa_onnx/lib に持つ。Moonshine の ONNX Runtime とは版が違うが、
+    # アプリは1つのプロセスでどちらか一方しか読み込まない（engine.Engine._load）
+    binaries += collect_dynamic_libs("sherpa_onnx")
+else:
+    # 標準版には sherpa-onnx（Parakeet 用）を入れない
+    excludes.append("sherpa_onnx")
 
 a = Analysis(
     [str(ROOT / "src" / "privdicta" / "__main__.py")],
     pathex=[str(ROOT / "src")],
-    binaries=collect_dynamic_libs("moonshine_voice"),
+    binaries=binaries,
     datas=datas,
     hiddenimports=["pynput.keyboard._win32", "pynput.keyboard._darwin", "pynput.keyboard._xorg",
                    "pynput.mouse._win32", "pynput.mouse._darwin", "pynput.mouse._xorg"],
     # moonshine_voice のうち、音声入力に使わない機能（TTS、LoRA 学習など）の依存は入れない
     # setuptools などは実行時に使わない（2026年11月に確認）。使わないものとそのライセンスを抱えない
-    # sherpa-onnx（試験中の Parakeet 用）は、Moonshine と版の違う ONNX Runtime を持つため入れない（要件 R2.11）
-    excludes=["torch", "transformers", "tkinter", "matplotlib", "sherpa_onnx",
-              "setuptools", "pkg_resources", "distutils", "_distutils_hack"],
+    excludes=excludes,
     # LGPL の Python パッケージは、利用者が差し替えられるように .py のまま同梱する（要件 R7.4）
     module_collection_mode={"pynput": "py", "Xlib": "py", "PySide6": "py", "shiboken6": "py"},
 )
