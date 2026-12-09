@@ -57,11 +57,21 @@ jobs:
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/checkout@v4
+
       - name: 公開する
         run: |
           set -euo pipefail
-          gh api -X PATCH "repos/$REPO/releases/${{ steps.check.outputs.id }}" \
-            -F draft=false -f make_latest=true --jq '.html_url'
+          # リリースノートは公開のときに main の docs/release-notes/<タグ>.md から読み直す。
+          # 下書きを作った後に見つかった誤りを、作り直さずに直せるようにする
+          notes="docs/release-notes/$TAG.md"
+          if [ -f "$notes" ]; then
+            gh api -X PATCH "repos/$REPO/releases/${{ steps.check.outputs.id }}" \
+              -F body=@"$notes" -F draft=false -f make_latest=true --jq '.html_url'
+          else
+            gh api -X PATCH "repos/$REPO/releases/${{ steps.check.outputs.id }}" \
+              -F draft=false -f make_latest=true --jq '.html_url'
+          fi
 
       - name: 古い下書きを削除する
         if: inputs.delete_draft != ''
