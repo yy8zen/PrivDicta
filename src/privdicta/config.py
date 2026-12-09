@@ -14,7 +14,7 @@ from privdicta.platform_info import IS_MACOS
 
 INSERT_METHODS = ("clipboard", "live")
 LOG_LEVELS = ("error", "info", "debug")
-MODEL_ARCHS = ("base", "small-streaming", "tiny-streaming")
+MODEL_ARCHS = ("base", "parakeet", "small-streaming", "tiny-streaming")
 PUNCTUATION_MODES = ("keep", "add", "remove")
 DEFAULT_MODEL_ARCH = "base"
 
@@ -87,6 +87,7 @@ save_recordings = {save_recordings}
 
 # 使うモデルの種類
 #   "base"            : 標準。区切りが確定してから文字が出ます
+#   "parakeet"        : 試験中。base より正確だが、句読点がほとんど付かない。切り替えたら再起動が必要（配布物には入っていません）
 #   "small-streaming" : 話している途中から文字が出るが、精度は低い（配布物には入っていません）
 #   "tiny-streaming"  : 小さく速いが精度はさらに低い（配布物には入っていません）
 model_arch = {model_arch}

@@ -31,6 +31,7 @@ from privdicta.platform_info import IS_MACOS
 
 MODEL_LABELS = {
     "base": "base（標準。区切りが確定してから文字が出る）",
+    "parakeet": "Parakeet（試験中。base より正確だが、句読点がほとんど付かない。切り替えたら再起動が必要）",
     "small-streaming": "small-streaming（話している途中から文字が出るが、精度は低い）",
     "tiny-streaming": "tiny-streaming（軽いが精度はさらに低い）",
 }

@@ -38,7 +38,8 @@ a = Analysis(
                    "pynput.mouse._win32", "pynput.mouse._darwin", "pynput.mouse._xorg"],
     # moonshine_voice のうち、音声入力に使わない機能（TTS、LoRA 学習など）の依存は入れない
     # setuptools などは実行時に使わない（2026年11月に確認）。使わないものとそのライセンスを抱えない
-    excludes=["torch", "transformers", "tkinter", "matplotlib",
+    # sherpa-onnx（試験中の Parakeet 用）は、Moonshine と版の違う ONNX Runtime を持つため入れない（要件 R2.11）
+    excludes=["torch", "transformers", "tkinter", "matplotlib", "sherpa_onnx",
               "setuptools", "pkg_resources", "distutils", "_distutils_hack"],
     # LGPL の Python パッケージは、利用者が差し替えられるように .py のまま同梱する（要件 R7.4）
     module_collection_mode={"pynput": "py", "Xlib": "py", "PySide6": "py", "shiboken6": "py"},
