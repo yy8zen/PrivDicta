@@ -57,6 +57,13 @@ python scripts/fetch_model.py      # 日本語モデル base（約140MB）を mo
 python -m privdicta        # 起動する
 ```
 
+試験中の Parakeet で認識する場合は、次の手順でモデルを入れ、設定画面の「モデル」で「Parakeet」を選んでから PrivDicta を再起動します。Parakeet は base より正確ですが、句読点がほとんど付きません。モデルは約 650MB あり、配布物には入っていません。
+
+```
+python -m pip install -e ".[parakeet]"
+python scripts/fetch_model.py parakeet
+```
+
 ## 使い方
 
 1. アプリを起動すると、タスクトレイ（macOS ではメニューバー）にマイクのアイコンが出ます。アイコンが灰色になったら使えます。モデルを読み込んでいる間は黄色です。

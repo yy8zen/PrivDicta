@@ -21,6 +21,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pyinstaller>=6.10"]
+# 試験中の Parakeet で認識するときに使う（要件 R2.11）。配布物には入れない
+parakeet = ["sherpa-onnx>=2.0,<3"]
 
 [project.scripts]
 privdicta = "privdicta.cli:main"

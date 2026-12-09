@@ -21,12 +21,16 @@ log = logging.getLogger(__name__)
 SAMPLE_RATE = 16000
 BLOCK_FRAMES = 1024
 
+PARAKEET = "PARAKEET"
+
 # model_arch の設定値 → 同梱ディレクトリ名と ModelArch の名前
 MODEL_DIRS = {
     "small-streaming": ("small-streaming-ja", "SMALL_STREAMING"),
     "tiny-streaming": ("tiny-streaming-ja", "TINY_STREAMING"),
     # ストリーミング非対応。区切りが確定するまで途中結果は出ないが、Small Streaming より大きい
     "base": ("base-ja", "BASE"),
+    # Moonshine ではなく Parakeet（sherpa-onnx）で認識する。配布物には入っていない（要件 R2.11）
+    "parakeet": ("parakeet-ja", PARAKEET),
 }
 # Moonshine の認識エンジンに渡す設定（要件 R2.9）。
 # max_tokens_per_second は、1秒の音声あたりに出す文字（トークン）の上限で、繰り返しの暴走を止めるためのもの。
@@ -111,6 +115,7 @@ class Engine(QObject):
     def __init__(self) -> None:
         super().__init__()
         self._transcriber = None
+        self._backend: str | None = None  # 読み込んだエンジン。"moonshine" か "parakeet"
         self._commands: queue.Queue = queue.Queue()
         self._audio_stream = None
         self.keep_audio = False  # 真なら、録音の音声を recorded で渡す
@@ -189,7 +194,7 @@ class Engine(QObject):
                     if self.keep_audio:
                         kept.append(audio)
                         kept_rate = rate
-                    stream.add_audio(audio.tolist(), rate)
+                    stream.add_audio(audio.tolist() if self._backend == "moonshine" else audio, rate)
                 elif command == "end" and stream is not None:
                     stream.stop()  # 残りの音声を認識し、最後のイベントを出す
                     stream.close()
@@ -214,13 +219,24 @@ class Engine(QObject):
                 self.finished.emit()
 
     def _load(self, spec: ModelSpec) -> None:
+        backend = "parakeet" if spec.arch_name == PARAKEET else "moonshine"
         try:
-            from moonshine_voice import ModelArch, Transcriber
-
+            if self._backend is not None and backend != self._backend:
+                # Moonshine と sherpa-onnx は版の違う ONNX Runtime を使い、Windows では
+                # 1つのプロセスに1つの版しか読み込めない。切り替えは再起動のときに行う
+                raise RuntimeError("Moonshine と Parakeet を切り替えるには、PrivDicta を再起動してください")
             if not spec.path.is_dir():
                 raise FileNotFoundError(f"モデルが見つかりません: {spec.path}")
-            self._transcriber = Transcriber(str(spec.path), ModelArch[spec.arch_name],
-                                            options=dict(TRANSCRIBER_OPTIONS))
+            if backend == "parakeet":
+                from privdicta import parakeet
+
+                self._transcriber = parakeet.load(spec.path)
+            else:
+                from moonshine_voice import ModelArch, Transcriber
+
+                self._transcriber = Transcriber(str(spec.path), ModelArch[spec.arch_name],
+                                                options=dict(TRANSCRIBER_OPTIONS))
+            self._backend = backend
         except Exception as e:
             log.exception("モデルの読み込みに失敗しました")
             self.load_failed.emit(str(e))
@@ -231,6 +247,18 @@ class Engine(QObject):
     def _begin(self):
         if self._transcriber is None:
             raise RuntimeError("モデルを読み込んでいません")
+        if self._backend == "parakeet":
+            from privdicta.parakeet import ParakeetStream
+
+            def partial(line_id: int) -> None:
+                self.activity.emit()
+                self.line_changed.emit(line_id, "…")
+
+            def completed(line_id: int, text: str) -> None:
+                self.activity.emit()
+                self.line_completed.emit(line_id, text)
+
+            return ParakeetStream(self._transcriber, partial, completed, self.activity.emit)
         from moonshine_voice import LineCompleted, LineStarted, LineTextChanged
 
         stream = self._transcriber.create_stream()
