@@ -61,8 +61,8 @@ silence_timeout_sec = {silence_timeout_sec}
 insert_method = {insert_method}
 
 # 句読点の扱い
-#   "keep"   : 認識結果のまま
-#   "add"    : 区切りの終わりに「。」がなければ足す
+#   "keep"   : 認識結果のまま（文の途中の「。」は「、」に直す）
+#   "add"    : 区切りの終わりに句読点がなければ「。」か「、」を足す
 #   "remove" : 句読点（、。！？）を取り除く
 punctuation = {punctuation}
 
