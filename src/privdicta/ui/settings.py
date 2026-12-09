@@ -36,8 +36,8 @@ MODEL_LABELS = {
     "tiny-streaming": "tiny-streaming（軽いが精度はさらに低い）",
 }
 PUNCTUATION_LABELS = {
-    "keep": "認識結果のまま",
-    "add": "区切りの終わりに「。」を足す",
+    "keep": "認識結果のまま（文の途中の「。」は「、」に直す）",
+    "add": "区切りの終わりに「。」か「、」を足す",
     "remove": "句読点（、。！？）を入れない",
 }
 INSERT_LABELS = {

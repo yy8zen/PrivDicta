@@ -125,7 +125,7 @@ def test_postprocess_applied_to_inserted_text(qapp):
     engine.line_completed.emit(1, "そ の 中 で")
     session.stop()
     engine.finished.emit()
-    assert inserter.texts == ["その中で。"]
+    assert inserter.texts == ["その中で、"]
 
 
 class FakeStore:
